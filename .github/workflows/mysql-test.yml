@@ -1,0 +1,25 @@
+name: MySQL strict-mode smoke test
+on:
+  push:
+  pull_request:
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test-only-password
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -ptest-only-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      MYSQL_PWD: test-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - run: mysql --protocol=TCP -h 127.0.0.1 -u root < "dinny's diner case study.sql"

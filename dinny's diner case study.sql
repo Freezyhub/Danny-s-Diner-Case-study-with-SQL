@@ -98,9 +98,9 @@ SELECT
 		S.CUSTOMER_ID, 
        SUM(MN.PRICE) AS 'AMOUNT_SPENT' -- Calculate the total amount spent for each customer
 FROM 
-	MENU MN 
+	menu MN 
 RIGHT JOIN 
-			SALES S 
+			sales S 
 ON 
 	MN.PRODUCT_ID = S.PRODUCT_ID -- Join the MENU and SALES tables on the PRODUCT_ID
 GROUP BY 
@@ -113,7 +113,7 @@ SELECT
 		CUSTOMER_ID, 
 		COUNT(DISTINCT(ORDER_DATE)) AS TOTAL_DAYS  -- Count the number of unique order dates for each customer
 FROM 
-    SALES  -- From the sales table
+    sales  -- From the sales table
 GROUP BY 
 		CUSTOMER_ID;  -- Group the results by customer ID
 
@@ -132,10 +132,10 @@ WITH ITEM_FIRST_ORDER_CTE AS (
                               ORDER BY S.ORDER_DATE) AS PURCHASE_RANK
     -- From the SALES table alias S
     FROM 
-		SALES S
+		sales S
     -- Inner join with the MENU table alias MN on the product ID
     INNER JOIN 
-				MENU MN
+				menu MN
     ON 
 		S.PRODUCT_ID = MN.PRODUCT_ID
 )
@@ -150,9 +150,7 @@ FROM
 WHERE 
 		PURCHASE_RANK = 1
 -- Group by customer ID and product name to ensure unique combinations
-GROUP BY 
-		CUSTOMER_ID, 
-		PRODUCT_NAME;
+GROUP BY CUSTOMER_ID, PRODUCT_NAME, ORDER_DATE;
 
 
 -- Q4. What is the most purchased item on the menu and how many times was it purchased by all customers?
@@ -163,10 +161,10 @@ SELECT
 		COUNT(S.PRODUCT_ID) AS SALES_COUNT
 -- From the SALES table alias S
 FROM 
-	SALES S 
+	sales S 
 -- Inner join with the MENU table alias MN on the product ID
 INNER JOIN 
-			MENU MN
+			menu MN
 ON 
 	MN.PRODUCT_ID = S.PRODUCT_ID
 -- Group by product ID and product name to aggregate the sales count for each product
@@ -179,7 +177,7 @@ ORDER BY
 LIMIT 1;
 
 
---- Q5. Which item was the most popular for each customer?
+-- Q5. Which item was the most popular for each customer?
 
 WITH POPULAR_ITEM_CTE AS (
     -- Select customer ID, product name, count of product ID, and calculate order rank
@@ -192,10 +190,10 @@ WITH POPULAR_ITEM_CTE AS (
                              ORDER BY COUNT(MN.PRODUCT_ID) DESC) AS ORDER_RANK
     -- From the SALES table alias S
     FROM 
-		SALES S 
+		sales S 
     -- Join with the MENU table alias MN on the product ID
     JOIN 
-		MENU MN 
+		menu MN 
     ON 
 		S.PRODUCT_ID = MN.PRODUCT_ID
     -- Group by customer ID and product name to aggregate the item counts for each product per customer
@@ -216,7 +214,7 @@ WHERE
 		ORDER_RANK = 1;
 
 
---- Q6. Which item was purchased first by the customer after they became a member?
+-- Q6. Which item was purchased first by the customer after they became a member?
 
 WITH MEMBER_FIRST_PUR_CTE AS (
     -- Select customer ID, join date, product ID, product name, order date, and calculate the rank of each purchase
@@ -231,20 +229,20 @@ WITH MEMBER_FIRST_PUR_CTE AS (
                               ORDER BY S.ORDER_DATE) AS MEMBER_FIRST_PUR_RANK
     -- From the MENU table alias MN
     FROM 
-		MENU MN
+		menu MN
     -- Right join with the SALES table alias S on the product ID
     RIGHT JOIN 
-				SALES S 
+				sales S 
     ON 
 		MN.PRODUCT_ID = S.PRODUCT_ID
     -- Left join with the MEMBERS table alias MM on the customer ID
     LEFT JOIN 
-				MEMBERS MM
+				members MM
     ON 
 		S.CUSTOMER_ID = MM.CUSTOMER_ID
-    -- Only include orders where the order date is after the member's join date
+    -- Include join-day purchases as membership purchases
     WHERE 
-		S.ORDER_DATE > MM.JOIN_DATE
+		S.ORDER_DATE >= MM.JOIN_DATE
 )
 
 -- Select the product ID, product name, customer ID, and order date for the first purchase of each member after their join date
@@ -275,10 +273,10 @@ WITH BEFORE_MEM_CTE AS (
                              ORDER BY S.ORDER_DATE DESC) AS ORDER_RANK
     -- From the SALES table alias S
     FROM 
-		SALES S
+		sales S
     -- Join with the MEMBERS table alias MM on the customer ID
     JOIN 
-		MEMBERS MM 
+		members MM 
     ON 
 		S.CUSTOMER_ID = MM.CUSTOMER_ID
     -- Only include orders where the order date is before the member's join date
@@ -295,7 +293,7 @@ SELECT
 		BM.CUSTOMER_ID
 -- From the MENU table alias MN
 FROM 
-	MENU MN
+	menu MN
 -- Join with the BEFORE_MEM_CTE alias BM on the product ID
 JOIN 
 	BEFORE_MEM_CTE BM
@@ -307,37 +305,21 @@ WHERE
 
 
 
---- Q8. What is the total items and amount spent for each member before they became a member?
+-- Q8. What is the total items and amount spent for each member before they became a member?
 
 SELECT 
-		COUNT(S.PRODUCT_ID) AS PRODUCT_COUNT,  -- Count of products purchased
-		SUM(MN.PRICE) AS TOTAL_SPENT,          -- Sum of the prices of the products purchased
-		MM.JOIN_DATE,                          -- Join date of the member
-		S.ORDER_DATE,                          -- Order date of the purchase
-		S.CUSTOMER_ID                          -- Customer ID
--- From the MENU table alias MN
-FROM 
-	MENU MN 
--- Join with the SALES table alias S on the product ID
-JOIN 
-	SALES S 
-ON 
-	MN.PRODUCT_ID = S.PRODUCT_ID 
--- Join with the MEMBERS table alias MM on the customer ID
-JOIN 
-	MEMBERS MM 
-ON 
-	MM.CUSTOMER_ID = S.CUSTOMER_ID
--- Only include orders where the order date is before the member's join date
-WHERE 
-	S.ORDER_DATE < MM.JOIN_DATE
--- Group by customer ID to aggregate the results per customer
-GROUP BY 
-		S.CUSTOMER_ID;
+		COUNT(S.PRODUCT_ID) AS PRODUCT_COUNT,
+        SUM(MN.PRICE) AS TOTAL_SPENT,
+        S.CUSTOMER_ID
+FROM menu MN
+JOIN sales S ON MN.PRODUCT_ID = S.PRODUCT_ID
+JOIN members MM ON MM.CUSTOMER_ID = S.CUSTOMER_ID
+WHERE S.ORDER_DATE < MM.JOIN_DATE
+GROUP BY S.CUSTOMER_ID;
 
 
 
---- Q9.if each $1 spent equates to 10 points and sushi has a 2x points multiplier - how many points would each customer have?
+-- Q9.if each $1 spent equates to 10 points and sushi has a 2x points multiplier - how many points would each customer have?
  
 WITH PRODUCT_POINT_CTE AS (
     -- Select customer ID and calculate price points and points acquired
@@ -352,10 +334,10 @@ WITH PRODUCT_POINT_CTE AS (
         ) AS POINTS_ACQUIRED  -- Calculate total points acquired
     -- From the MENU table alias MN
     FROM 
-		MENU MN
+		menu MN
     -- Join with the SALES table alias S on the product ID
     JOIN 
-		SALES S
+		sales S
     ON 
 		MN.PRODUCT_ID = S.PRODUCT_ID
     -- Group by customer ID to aggregate the results per customer
@@ -372,7 +354,7 @@ FROM
 	PRODUCT_POINT_CTE PP
 -- Join with the SALES table alias S on the customer ID
 JOIN 
-	SALES S
+	sales S
 ON 
 	S.CUSTOMER_ID = PP.CUSTOMER_ID
 -- Group by customer ID to ensure unique results
@@ -382,7 +364,7 @@ GROUP BY
 
  
  
- --- Q10 in the first week after a customer joins the program (including their join date) they earn 2x points on all items, not just sushi — how many points do customer a and b have at the end of january?
+ -- Q10 in the first week after a customer joins the program (including their join date) they earn 2x points on all items, not just sushi — how many points do customer a and b have at the end of january?
 SELECT 
     S.CUSTOMER_ID,
     -- Sum the points acquired based on the conditions specified
@@ -401,15 +383,15 @@ SELECT
     ) AS TOTAL_POINTS
 -- From the SALES table alias S
 FROM 
-    SALES S
+    sales S
 -- Join with the MENU table alias MN on the product ID
 JOIN 
-    MENU MN
+    menu MN
 ON 
     S.PRODUCT_ID = MN.PRODUCT_ID
 -- Join with the MEMBERS table alias MM on the customer ID
 JOIN 
-    MEMBERS MM
+    members MM
 ON 
     S.CUSTOMER_ID = MM.CUSTOMER_ID
 -- Filter for specific customers and order dates up to a specific date
@@ -419,22 +401,6 @@ WHERE
 -- Group by customer ID to aggregate the results per customer
 GROUP BY 
     S.CUSTOMER_ID;
-
-
-
-
-select mm.customer_id,
-		mm.join_date,
-		sum(mn.price) as tot_amount,
-		sum(mn.price)*2 as points
-from members mm
-join sales s
-on mm.customer_id = s.customer_id
-join menu mn
-on s.product_id = mn.product_id
-where s.order_date between mm.join_date and DATE_ADD(mm.join_date, INTERVAL 7 DAY)
-group by mm.customer_id, mm.join_date
-order by mm.customer_id;
 
 
 
