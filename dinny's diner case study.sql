@@ -150,9 +150,7 @@ FROM
 WHERE 
 		PURCHASE_RANK = 1
 -- Group by customer ID and product name to ensure unique combinations
-GROUP BY 
-		CUSTOMER_ID, 
-		PRODUCT_NAME;
+GROUP BY CUSTOMER_ID, PRODUCT_NAME, ORDER_DATE;
 
 
 -- Q4. What is the most purchased item on the menu and how many times was it purchased by all customers?
@@ -242,9 +240,9 @@ WITH MEMBER_FIRST_PUR_CTE AS (
 				MEMBERS MM
     ON 
 		S.CUSTOMER_ID = MM.CUSTOMER_ID
-    -- Only include orders where the order date is after the member's join date
+    -- Include join-day purchases as membership purchases
     WHERE 
-		S.ORDER_DATE > MM.JOIN_DATE
+		S.ORDER_DATE >= MM.JOIN_DATE
 )
 
 -- Select the product ID, product name, customer ID, and order date for the first purchase of each member after their join date
@@ -310,30 +308,14 @@ WHERE
 --- Q8. What is the total items and amount spent for each member before they became a member?
 
 SELECT 
-		COUNT(S.PRODUCT_ID) AS PRODUCT_COUNT,  -- Count of products purchased
-		SUM(MN.PRICE) AS TOTAL_SPENT,          -- Sum of the prices of the products purchased
-		MM.JOIN_DATE,                          -- Join date of the member
-		S.ORDER_DATE,                          -- Order date of the purchase
-		S.CUSTOMER_ID                          -- Customer ID
--- From the MENU table alias MN
-FROM 
-	MENU MN 
--- Join with the SALES table alias S on the product ID
-JOIN 
-	SALES S 
-ON 
-	MN.PRODUCT_ID = S.PRODUCT_ID 
--- Join with the MEMBERS table alias MM on the customer ID
-JOIN 
-	MEMBERS MM 
-ON 
-	MM.CUSTOMER_ID = S.CUSTOMER_ID
--- Only include orders where the order date is before the member's join date
-WHERE 
-	S.ORDER_DATE < MM.JOIN_DATE
--- Group by customer ID to aggregate the results per customer
-GROUP BY 
-		S.CUSTOMER_ID;
+		COUNT(S.PRODUCT_ID) AS PRODUCT_COUNT,
+        SUM(MN.PRICE) AS TOTAL_SPENT,
+        S.CUSTOMER_ID
+FROM MENU MN
+JOIN SALES S ON MN.PRODUCT_ID = S.PRODUCT_ID
+JOIN MEMBERS MM ON MM.CUSTOMER_ID = S.CUSTOMER_ID
+WHERE S.ORDER_DATE < MM.JOIN_DATE
+GROUP BY S.CUSTOMER_ID;
 
 
 
@@ -419,22 +401,6 @@ WHERE
 -- Group by customer ID to aggregate the results per customer
 GROUP BY 
     S.CUSTOMER_ID;
-
-
-
-
-select mm.customer_id,
-		mm.join_date,
-		sum(mn.price) as tot_amount,
-		sum(mn.price)*2 as points
-from members mm
-join sales s
-on mm.customer_id = s.customer_id
-join menu mn
-on s.product_id = mn.product_id
-where s.order_date between mm.join_date and DATE_ADD(mm.join_date, INTERVAL 7 DAY)
-group by mm.customer_id, mm.join_date
-order by mm.customer_id;
 
 
 
