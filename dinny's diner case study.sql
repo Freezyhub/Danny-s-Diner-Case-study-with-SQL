@@ -98,9 +98,9 @@ SELECT
 		S.CUSTOMER_ID, 
        SUM(MN.PRICE) AS 'AMOUNT_SPENT' -- Calculate the total amount spent for each customer
 FROM 
-	MENU MN 
+	menu MN 
 RIGHT JOIN 
-			SALES S 
+			sales S 
 ON 
 	MN.PRODUCT_ID = S.PRODUCT_ID -- Join the MENU and SALES tables on the PRODUCT_ID
 GROUP BY 
@@ -113,7 +113,7 @@ SELECT
 		CUSTOMER_ID, 
 		COUNT(DISTINCT(ORDER_DATE)) AS TOTAL_DAYS  -- Count the number of unique order dates for each customer
 FROM 
-    SALES  -- From the sales table
+    sales  -- From the sales table
 GROUP BY 
 		CUSTOMER_ID;  -- Group the results by customer ID
 
@@ -132,10 +132,10 @@ WITH ITEM_FIRST_ORDER_CTE AS (
                               ORDER BY S.ORDER_DATE) AS PURCHASE_RANK
     -- From the SALES table alias S
     FROM 
-		SALES S
+		sales S
     -- Inner join with the MENU table alias MN on the product ID
     INNER JOIN 
-				MENU MN
+				menu MN
     ON 
 		S.PRODUCT_ID = MN.PRODUCT_ID
 )
@@ -161,10 +161,10 @@ SELECT
 		COUNT(S.PRODUCT_ID) AS SALES_COUNT
 -- From the SALES table alias S
 FROM 
-	SALES S 
+	sales S 
 -- Inner join with the MENU table alias MN on the product ID
 INNER JOIN 
-			MENU MN
+			menu MN
 ON 
 	MN.PRODUCT_ID = S.PRODUCT_ID
 -- Group by product ID and product name to aggregate the sales count for each product
@@ -190,10 +190,10 @@ WITH POPULAR_ITEM_CTE AS (
                              ORDER BY COUNT(MN.PRODUCT_ID) DESC) AS ORDER_RANK
     -- From the SALES table alias S
     FROM 
-		SALES S 
+		sales S 
     -- Join with the MENU table alias MN on the product ID
     JOIN 
-		MENU MN 
+		menu MN 
     ON 
 		S.PRODUCT_ID = MN.PRODUCT_ID
     -- Group by customer ID and product name to aggregate the item counts for each product per customer
@@ -229,15 +229,15 @@ WITH MEMBER_FIRST_PUR_CTE AS (
                               ORDER BY S.ORDER_DATE) AS MEMBER_FIRST_PUR_RANK
     -- From the MENU table alias MN
     FROM 
-		MENU MN
+		menu MN
     -- Right join with the SALES table alias S on the product ID
     RIGHT JOIN 
-				SALES S 
+				sales S 
     ON 
 		MN.PRODUCT_ID = S.PRODUCT_ID
     -- Left join with the MEMBERS table alias MM on the customer ID
     LEFT JOIN 
-				MEMBERS MM
+				members MM
     ON 
 		S.CUSTOMER_ID = MM.CUSTOMER_ID
     -- Include join-day purchases as membership purchases
@@ -273,10 +273,10 @@ WITH BEFORE_MEM_CTE AS (
                              ORDER BY S.ORDER_DATE DESC) AS ORDER_RANK
     -- From the SALES table alias S
     FROM 
-		SALES S
+		sales S
     -- Join with the MEMBERS table alias MM on the customer ID
     JOIN 
-		MEMBERS MM 
+		members MM 
     ON 
 		S.CUSTOMER_ID = MM.CUSTOMER_ID
     -- Only include orders where the order date is before the member's join date
@@ -293,7 +293,7 @@ SELECT
 		BM.CUSTOMER_ID
 -- From the MENU table alias MN
 FROM 
-	MENU MN
+	menu MN
 -- Join with the BEFORE_MEM_CTE alias BM on the product ID
 JOIN 
 	BEFORE_MEM_CTE BM
@@ -311,9 +311,9 @@ SELECT
 		COUNT(S.PRODUCT_ID) AS PRODUCT_COUNT,
         SUM(MN.PRICE) AS TOTAL_SPENT,
         S.CUSTOMER_ID
-FROM MENU MN
-JOIN SALES S ON MN.PRODUCT_ID = S.PRODUCT_ID
-JOIN MEMBERS MM ON MM.CUSTOMER_ID = S.CUSTOMER_ID
+FROM menu MN
+JOIN sales S ON MN.PRODUCT_ID = S.PRODUCT_ID
+JOIN members MM ON MM.CUSTOMER_ID = S.CUSTOMER_ID
 WHERE S.ORDER_DATE < MM.JOIN_DATE
 GROUP BY S.CUSTOMER_ID;
 
@@ -334,10 +334,10 @@ WITH PRODUCT_POINT_CTE AS (
         ) AS POINTS_ACQUIRED  -- Calculate total points acquired
     -- From the MENU table alias MN
     FROM 
-		MENU MN
+		menu MN
     -- Join with the SALES table alias S on the product ID
     JOIN 
-		SALES S
+		sales S
     ON 
 		MN.PRODUCT_ID = S.PRODUCT_ID
     -- Group by customer ID to aggregate the results per customer
@@ -354,7 +354,7 @@ FROM
 	PRODUCT_POINT_CTE PP
 -- Join with the SALES table alias S on the customer ID
 JOIN 
-	SALES S
+	sales S
 ON 
 	S.CUSTOMER_ID = PP.CUSTOMER_ID
 -- Group by customer ID to ensure unique results
@@ -383,15 +383,15 @@ SELECT
     ) AS TOTAL_POINTS
 -- From the SALES table alias S
 FROM 
-    SALES S
+    sales S
 -- Join with the MENU table alias MN on the product ID
 JOIN 
-    MENU MN
+    menu MN
 ON 
     S.PRODUCT_ID = MN.PRODUCT_ID
 -- Join with the MEMBERS table alias MM on the customer ID
 JOIN 
-    MEMBERS MM
+    members MM
 ON 
     S.CUSTOMER_ID = MM.CUSTOMER_ID
 -- Filter for specific customers and order dates up to a specific date
