@@ -177,7 +177,7 @@ ORDER BY
 LIMIT 1;
 
 
---- Q5. Which item was the most popular for each customer?
+-- Q5. Which item was the most popular for each customer?
 
 WITH POPULAR_ITEM_CTE AS (
     -- Select customer ID, product name, count of product ID, and calculate order rank
@@ -214,7 +214,7 @@ WHERE
 		ORDER_RANK = 1;
 
 
---- Q6. Which item was purchased first by the customer after they became a member?
+-- Q6. Which item was purchased first by the customer after they became a member?
 
 WITH MEMBER_FIRST_PUR_CTE AS (
     -- Select customer ID, join date, product ID, product name, order date, and calculate the rank of each purchase
@@ -305,7 +305,7 @@ WHERE
 
 
 
---- Q8. What is the total items and amount spent for each member before they became a member?
+-- Q8. What is the total items and amount spent for each member before they became a member?
 
 SELECT 
 		COUNT(S.PRODUCT_ID) AS PRODUCT_COUNT,
@@ -319,7 +319,7 @@ GROUP BY S.CUSTOMER_ID;
 
 
 
---- Q9.if each $1 spent equates to 10 points and sushi has a 2x points multiplier - how many points would each customer have?
+-- Q9.if each $1 spent equates to 10 points and sushi has a 2x points multiplier - how many points would each customer have?
  
 WITH PRODUCT_POINT_CTE AS (
     -- Select customer ID and calculate price points and points acquired
@@ -364,7 +364,7 @@ GROUP BY
 
  
  
- --- Q10 in the first week after a customer joins the program (including their join date) they earn 2x points on all items, not just sushi — how many points do customer a and b have at the end of january?
+ -- Q10 in the first week after a customer joins the program (including their join date) they earn 2x points on all items, not just sushi — how many points do customer a and b have at the end of january?
 SELECT 
     S.CUSTOMER_ID,
     -- Sum the points acquired based on the conditions specified
